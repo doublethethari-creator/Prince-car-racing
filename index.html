@@ -13,12 +13,13 @@ button{font:800 22px system-ui;border:0;border-radius:14px;background:#ffffffd0;
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#24163acc;color:#fff;text-align:center;padding:24px}
 #menu button{background:#ffd23f;padding:0 32px}
 h1{font-size:34px;margin:0}
+button{min-width:62px}.pad{padding-left:10px;padding-right:10px}#menu{overflow:auto;justify-content:safe center;z-index:2}#x button,#pz{font-size:14px;height:40px;margin:4px;padding:0 10px;min-width:0}#menu #x button{background:#fff;padding:0 10px}#pz{position:fixed;top:calc(46px + env(safe-area-inset-top,0px));right:12px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#24163a">
 </head><body>
 <div id="hud"><span id="s">Score 0</span><span id="c">Coins 0</span><span id="v">0 km/h</span></div>
 <div class="pad" style="left:0"><button id="l" aria-label="Left">◀</button><button id="r" aria-label="Right">▶</button></div>
 <div class="pad" style="right:0"><button id="n">Nitro</button><button id="b">Brake</button></div>
-<div id="menu"><h1 id="t">Prince Car Racing</h1><p id="m">Traffic se bachte hue aage badho.<br>◀ ▶ ya arrow keys se chalao.<br>Coins lo, Nitro (↑) se tez bhago.</p><button id="go">Start</button></div>
+<div id="menu"><h1 id="t">Prince Car Racing</h1><p id="m">Traffic se bachte hue aage badho.<br>◀ ▶ ya arrow keys se chalao.<br>Coins lo, Nitro (↑) se tez bhago.</p><div id="x"></div><button id="go">Start</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -81,7 +82,7 @@ addEventListener('keyup',e=>{if(map[e.key])keys[map[e.key]]=0});
 for(const k of['l','r','b','n']){const el=$(k);el.onpointerdown=e=>{e.preventDefault();keys[k]=1};el.onpointerup=el.onpointercancel=el.onpointerleave=()=>keys[k]=0;el.oncontextmenu=e=>e.preventDefault()}
 function loop(t){
   const dt=Math.min((t-last)/1000||0,.05);last=t;
-  if(run){
+  if(run&&!paused){extra(dt);
     level=1+(score/1000|0);
     if(level>shown){shown=level;lives=Math.min(3,lives+1);sky();say('Level '+level+'! +1 life')}
     safe=Math.max(0,safe-dt);me.visible=!safe||(t/100|0)%2==0;
@@ -102,7 +103,7 @@ function loop(t){
       f.position.z+=speed*Math.min(.85,.6+level*.05)*dt;
       if(f.position.z>12)place(f,Math.min(...foes.map(a=>a.position.z),-100)-25);
       if(crash(f)){me.visible=true;
-        run=false;if(osc)osc.vol.value=0;tone(90,.5);const sc=score|0;best=Math.max(best,sc);
+        run=false;if(osc)osc.vol.value=0;tone(90,.5);bank+=coins;save();draw();const sc=score|0;best=Math.max(best,sc);
         try{localStorage.setItem('best',best)}catch(e){}
         $('t').textContent='Takkar ho gayi!';$('m').textContent='Score '+sc+', best '+best;
         $('go').textContent='Phir se khelo';$('menu').style.display='flex';
@@ -113,6 +114,67 @@ function loop(t){
   cam.position.set(me.position.x*.6,5,9);cam.lookAt(me.position.x*.6,1,-8);
   ren.render(scene,cam);requestAnimationFrame(loop);
 }
+
+let paused=false,magnet=0,track=0,music=true,note=0,bank=0,car_=0,own=[0],pt=8,kind=0;
+try{const d=JSON.parse(localStorage.getItem('prince'));if(d){bank=d.bank;car_=d.car;own=d.own;track=d.track;music=d.music}}catch(e){}
+function save(){try{localStorage.setItem('prince',JSON.stringify({bank,car:car_,own,track,music,col}))}catch(e){}}
+// gaadiyan
+const V=['Sports','SUV','Truck','Bus','Bike','Auto'],HX=[0xffd23f,0xe5243b,0x1b98e0,0x2ecc71,0xff6fb5,0xf5f5f5],HN=['Peela','Laal','Neela','Hara','Gulabi','Safed'];
+let col=0;try{col=JSON.parse(localStorage.getItem('prince')).col||0}catch(e){}
+function shape(g,t,c){
+  [...g.children].forEach(m=>g.remove(m));
+  const b=(w,h,d,k,x,y,z)=>box(w,h,d,k,x,y,z,g),dk=0x24163a;
+  const wh=(xs,zs,r)=>{for(const x of xs)for(const z of zs){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.35,14),new THREE.MeshLambertMaterial({color:0x111111}));m.rotation.z=Math.PI/2;m.position.set(x,r,z);g.add(m)}};
+  if(t==0){b(2,.45,3.8,c,0,.65,0);b(1.5,.45,1.5,dk,0,1.1,.3);b(.25,.1,3.8,0xffffff,0,.89,0);b(2.1,.1,.5,c,0,1.25,1.7);for(const x of[-.7,.7])b(.1,.4,.2,dk,x,1,1.7);wh([-1,1],[-1.25,1.25],.45)}
+  if(t==1){b(2,.8,3.6,c,0,.95,0);b(1.85,.75,2.3,dk,0,1.7,.4);b(1.95,.15,2.4,c,0,2.15,.4);b(.8,.8,.25,0x111111,0,1.2,1.95);wh([-1,1],[-1.15,1.15],.55)}
+  if(t==2){b(2,1.5,1.2,c,0,1.4,-1.3);b(1.8,.6,.05,dk,0,1.7,-1.93);b(2.1,2,2.5,0xd9a066,0,1.8,.65);b(2.15,.25,2.55,c,0,2.3,.65);wh([-1,1],[-1.3,.5,1.4],.5)}
+  if(t==3){b(2.1,2,3.8,c,0,1.6,0);b(2.15,.6,3.2,dk,0,2,0);b(1.8,.7,3.85,dk,0,2,0);b(1.9,.15,3.6,0xffffff,0,2.68,0);wh([-1,1],[-1.2,1.2],.5)}
+  if(t==4){wh([0],[-1,1],.55);b(.45,.45,1.9,c,0,.9,0);b(1.2,.1,.1,0x999999,0,1.5,-.8);b(.6,.9,.45,dk,0,1.6,.2);b(.5,.5,.5,c,0,2.3,0)}
+  if(t==5){b(1.8,.7,2.6,0x1f8a4c,0,.85,.2);b(1.8,1,1.9,dk,0,1.65,.5);b(1.9,.25,2.3,c,0,2.25,.4);b(.8,.7,.6,c,0,.9,-1.35);wh([0],[-1.3],.4);wh([-.95,.95],[1],.4)}
+  for(const x of[-.3,.3])b(.2,.15,.05,0xff3030,x,.8,t==4?1.56:1.93);
+}
+foes.forEach((f,i)=>shape(f,[2,3,0,5,1,4][i],[0xd7263d,0xff8c00,0xffffff,0xffd23f,0x8e44ad,0x1b98e0][i]));
+if(!V[car_])car_=0;
+function wear(){shape(me,car_,HX[col])}
+// tracks
+const TR=[['Shaam',0xf7a76c,0x5b8c5a],['Raat',0x141433,0x1f3a2a],['Baarish',0x6d7b8a,0x3f5f4a],['Pahad',0x87cefa,0x7a9a62],['Shahar',0xb7a6d9,0x555566]];
+const ground=scene.children.find(m=>m.geometry&&m.geometry.parameters.width==200);
+const hills=[],city=[];
+for(let i=0;i<14;i++)for(const x of[-18,18]){
+  const h=new THREE.Mesh(new THREE.ConeGeometry(7,12,5),new THREE.MeshLambertMaterial({color:0x6e6a7c}));h.position.set(x,5,-i*15);scene.add(h);hills.push(h);moving.push(h);
+  const t=6+Math.random()*10,b=box(5,t,6,[0xd98c5f,0x5d6d9e,0xc9c9d4][i%3],x*.8,t/2,-i*15);city.push(b);moving.push(b);
+}
+const rg=new THREE.BufferGeometry(),rp=[];for(let i=0;i<600;i++)rp.push(Math.random()*30-15,Math.random()*15,-Math.random()*50+8);
+rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3));
+const rain=new THREE.Points(rg,new THREE.PointsMaterial({color:0xcfe8ff,size:.12}));scene.add(rain);
+sky=function(){const n=(track+level-1)%5,c=TR[n][1];scene.background.setHex(c);scene.fog.color.setHex(c);ground.material.color.setHex(TR[n][2]);
+  rain.visible=n==2;hills.forEach(m=>m.visible=n==3);city.forEach(m=>m.visible=n==4)};
+// shield aur magnet
+const power=new THREE.Mesh(new THREE.OctahedronGeometry(.9),new THREE.MeshLambertMaterial({color:0x00e5ff}));scene.add(power);
+function drop(){kind=Math.random()<.5?0:1;power.material.color.setHex(kind?0xff3df2:0x00e5ff);place(power,-200);power.position.y=1.2}
+function extra(dt){
+  power.position.z+=speed*dt;power.rotation.y+=3*dt;
+  if(Math.abs(power.position.z-me.position.z)<2.5&&Math.abs(power.position.x-me.position.x)<1.7){
+    if(kind){magnet=8;say('Magnet!')}else{safe=6;say('Shield!')}tone(900,.3);drop()}
+  else if(power.position.z>12)drop();
+  magnet=Math.max(0,magnet-dt);
+  if(magnet&&coin.position.z>-30)coin.position.x+=(me.position.x-coin.position.x)*Math.min(1,8*dt);
+  if(rain.visible){const a=rg.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-25*dt;a.setY(i,y<0?15:y)}a.needsUpdate=true}
+}
+setInterval(()=>{if(run&&!paused&&music)tone([262,330,392,330,294,349,440,349][note++%8],.18)},260);
+// pause
+const pz=document.createElement('button');pz.id='pz';pz.textContent='Pause';document.body.insertBefore(pz,$('menu'));
+function setPause(v){paused=v;pz.textContent=v?'Chalu':'Pause';if(osc)osc.vol.value=v||!run?0:.03;keys={}}
+pz.onclick=()=>{if(run)setPause(!paused);pz.blur()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)setPause(true)});
+$('go').addEventListener('click',()=>{setPause(false);magnet=0;drop();sky()});
+// menu aur shop
+function draw(){const x=$('x');x.innerHTML='<p>Jama coins: '+bank+'</p>';
+  const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();save();wear();sky();draw()};x.appendChild(b)};
+  add('Gaadi: '+V[car_]+' ▸',()=>car_=(car_+1)%6);add('Rang: '+HN[col]+' ▸',()=>col=(col+1)%6);
+  x.appendChild(document.createElement('br'));
+  add('Track: '+TR[track][0],()=>track=(track+1)%5);add('Music: '+(music?'On':'Off'),()=>music=!music)}
+draw();wear();drop();sky();
 requestAnimationFrame(loop);
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body></html>
